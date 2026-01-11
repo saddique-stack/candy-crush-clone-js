@@ -1,0 +1,237 @@
+document.addEventListener("DOMContentLoaded", () => {
+    candyCrushGame();
+});
+
+function candyCrushGame() {
+    const grid = document.querySelector(".grid");
+    const scoreDisplay = document.getElementById("score");
+    const timerDisplay = document.getElementById("timer");
+    const modeSelection = document.getElementById("modeSelection");
+    const endlessButton = document.getElementById("endlessMode");
+    const timedButton = document.getElementById("timedMode");
+    const changeModeButton = document.getElementById("changeMode");
+
+
+
+    const width = 8;
+    const squares = [];
+    let score = 0;
+    let currentMode = null;
+    let timeLeft = 0;
+    let gameInterval = null;
+    let timerInterval = null;
+
+
+    const candyColors = [
+        "url(https://raw.githubusercontent.com/arpit456jain/Amazing-Js-Projects/master/Candy%20Crush/utils/red-candy.png)",
+        "url(https://raw.githubusercontent.com/arpit456jain/Amazing-Js-Projects/master/Candy%20Crush/utils/blue-candy.png)",
+        "url(https://raw.githubusercontent.com/arpit456jain/Amazing-Js-Projects/master/Candy%20Crush/utils/green-candy.png)",
+        "url(https://raw.githubusercontent.com/arpit456jain/Amazing-Js-Projects/master/Candy%20Crush/utils/yellow-candy.png)",
+        "url(https://raw.githubusercontent.com/arpit456jain/Amazing-Js-Projects/master/Candy%20Crush/utils/orange-candy.png)",
+        "url(https://raw.githubusercontent.com/arpit456jain/Amazing-Js-Projects/master/Candy%20Crush/utils/purple-candy.png)",
+    ];
+//    Create the Game Board 
+  function createBoard() {
+    grid.innerHTML = "";
+    squares.length = 0;
+    for (let i = 0; i < width * width; i++) {
+        const square = document.createElement("div");
+        square.setAttribute("draggable", true);
+        square.setAttribute("id", i);
+        let randomColor =  Math.floor(Math.random() * candyColors.length);
+        square.style.backgroundImage = candyColors[randomColor];
+        grid.appendChild(square);
+        squares.push(square);
+    }
+     squares.forEach(square => square.addEventListener("dragstart", dragStart));
+        squares.forEach(square => square.addEventListener("dragend", dragEnd));
+        squares.forEach(square => square.addEventListener("dragover", dragOver));
+        squares.forEach(square => square.addEventListener("dragenter", dragEnter));
+        squares.forEach(square => square.addEventListener("dragleave", dragLeave));
+        squares.forEach(square => square.addEventListener("drop", dragDrop));
+  }
+
+
+  let colorBeingDragged, colorBeingReplaced, squareIdbeingDragged, squareIdbeingReplaced;
+
+   function dragStart() {
+    colorBeingDragged = this.style.backgroundImage;
+    squareIdbeingDragged = parseInt(this.id);
+   }
+
+   function dragOver(e) {
+    e.preventDefault();
+   }
+    function dragEnter(e) {
+        e.preventDefault();
+    }
+    function dragLeave() {
+        // No action needed
+
+    }
+
+    function dragDrop() {
+        colorBeingReplaced = this.style.backgroundImage;
+        squareIdbeingReplaced = parseInt(this.id);
+        this.style.backgroundImage = colorBeingDragged;
+        squares[squareIdbeingDragged].style.backgroundImage = colorBeingReplaced;
+
+    }
+
+    
+     
+    function dragEnd() {
+
+        let validMoves = [
+            squareIdbeingDragged - 1,
+            squareIdbeingDragged - width,
+            squareIdbeingDragged + 1,
+            squareIdbeingDragged + width
+        ];
+        let validMove = validMoves.includes(squareIdbeingReplaced);
+        if (squareIdBeingReplaced &&validMove) {
+            squareIdBeingReplaced = null;
+        } else if (squareIdbeingReplaced && !validMove) {
+            squares[squareIdBeingReplaced].style.backgroundImage = colorBeingReplaced;
+            squares[squareIdBeingDragged].style.backgroundImage = colorBeingDragged;
+        } else {
+            squares[squareIdbeingDragged].style.backgroundImage = colorBeingDragged;
+
+        }    
+    }
+
+    function moveIntoSquareBelow() {
+        for (let i =0; i < width; i++) {
+            if (squares[i].style.backgroundImage === "") {
+                let randomColor = Math.floor(Math.random() * candyColors.length);
+                squares[i].style.backgroundImage = candyColors[randomColor];
+            }
+        }
+        for (let i = 0; i < width * (width - 1); i++) {
+            if (squares[i + width].style.backgroundImage ==="") {
+                squares[i + width].style.backgroundImage = squares[i].style.backgroundImage;
+                squares[i].style.backgroundImage = "";
+            }
+        }
+
+    }
+     function checkRowForFour() {
+        for (let i = 0; i < 60; i++) {
+            if (i % width >= width - 3) continue; // Skip if not enough columns left
+            let rowOfFour = [i, i + 1, i + 2, i + 3];
+            let decidedColor = squares[i].style.backgroundImage;
+            const isBlank = squares[i].style.backgroundImage === "";
+            if (rowOfFour.every(index => squares[index].style.backgroundImage === decidedColor && !isBlank)) {
+                score += 4;
+                scoreDisplay.innerHTML = score;
+                rowOfFour.forEach(index => squares[index].style.backgroundImage = "");
+            }
+        }
+    }
+
+
+    function checkColumnForFour() {
+        for (let i = 0; i < 40; i++) {
+            let columnofFour = [i, i + width, i + 2 * width, i + 3 * width];
+            let decidedColor = squares[i].style.backgroundImage;
+            const isBlank = squares[i].style.backgroundImage === "";
+            if (columnofFour.every(index => squares[index].style.backgroundImage ===decidedColor && !isBlank)) {
+                score += 4;
+                scoreDisplay.innerHTML = score;
+                rowOfFour.forEach(index => squares[index].style.backgroundImage = "");
+            } 
+        }
+    }
+
+     function checkRowForThree() {
+        for (let i = 0; i < 62; i++) {
+            if (i % width >= width - 2) continue; // Skip if not enough columns left
+            let rowOfThree = [i, i + 1, i + 2];
+            let decidedColor = squares[i].style.backgroundImage;
+            const isBlank = squares[i].style.backgroundImage === "";
+            if (rowOfThree.every(index => squares[index].style.backgroundImage === decidedColor && !isBlank)) {
+                score += 3;
+                scoreDisplay.innerHTML = score;
+                rowOfThree.forEach(index => squares[index].style.backgroundImage = "");
+            }
+        }
+    }
+    
+
+  function checkColumnForThree() {
+    for (let i = 0; i < 48; i++) {
+        let columnofThree = [i, i + width, i + 2 * width];
+        let decidedColor = squares[i].style.backgroundImage;
+        const isBlank = squares[i].style.backgroundImage === "";
+        if (columnofThree.every(index => squares[index].style.backgroundImage === decidedColor && !isBlank)) {
+            score += 3;
+            scoreDisplay.innerHTML = score;
+            columnofThree.forEach(index =>  squares[index].style.backgroundImage = "");
+        }
+    }
+  }
+//    Game Loop 
+ function gameLoop() {
+    checkRowForFour();
+    checkColumnForFour();
+    checkRowForThree();
+    checkColumnForThree();
+    moveIntoSquareBelow();
+ }
+
+//  Start The Game 
+  function startGame(mode) {
+    currentMode = mode;
+    modeSelection.style.display = "none";
+    grid.style.display = "flex";
+    scoreDisplay.parentElement.style.display = "flex";
+    createBoard();
+    score = 0;
+    scoreDisplay.innerHTML = score;
+    gameInterval = setInterval(gameLoop, 100);
+
+    if (mode === "timed") {
+        timeLeft = 120;
+        updateTimerDisplay();
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimerDisplay();
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                endGame();
+            }
+        }, 1000);
+    } else {
+        timerDisplay.innerHTML = "";
+    }
+  }
+  function updateTimerDisplay() {
+        if (currentMode === "timed") {
+            let minutes = Math.floor(timeLeft / 60);
+            let seconds = timeLeft % 60;
+            timerDisplay.innerHTML = `Time Left: ${minutes}:${seconds.toString().padStart(2, "0")}`;
+        } else {
+            timerDisplay.innerHTML = "";
+        }
+    }
+//    End game (Timed Mode)
+function endGame() {
+    clearInterval(gameInterval);
+    squares.forEach(square => square.setAttribute("draggable", false));
+    alert(`Time's Up! Your score is ${score}`);
+}
+//  Change Mode 
+ function changeMode() {
+    clearInterval(gameInterval);
+    if (currentMode === "timed") {
+        clearInterval(timerInterval);
+    }
+    grid.style.display = "none";
+    scoreDisplay.parentElement.style.display = "none";
+    modeSelection.style.display = "flex";
+ }
+//    Event Listener 
+  endlessButton.addEventListener("click", () => startGame("endless"));
+  timedButton.addEventListener("click", () => startGame("timed"));
+  changeModeButton.addEventListener("click", changeMode);
+}
